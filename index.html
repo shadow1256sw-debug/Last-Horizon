@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>لعبة البقاء ثلاثية الأبعاد</title>
+<meta name="claude:search" content="لعبة بقاء وبناء ثلاثية الأبعاد في المتصفح. تتحرك بشخصية في عالم فيه أشجار وعشب وتربة وكهف، تجمع الخشب والتوت وتبني مكعبات، مع إعدادات الجودة وتغيير ملابس الشخصية. تشبه ألعاب الصندوق الرملي مثل ماينكرافت.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0b1220;--panel:rgba(15,23,42,.88);--fg:#f1f5f9;--ac:#22c55e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;background:linear-gradient(#87b8ee,#c6d9ec 55%,#365c2d)}
+.hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px;display:flex;flex-direction:column;gap:5px;width:150px;font-size:12px}
+.bar{background:rgba(0,0,0,.45);border-radius:8px;height:16px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;width:100%;transition:width .2s}
+.bar span{position:relative;padding:0 6px;line-height:16px}
+#hp i{background:#ef4444}#hu i{background:#f59e0b}
+.chip{background:rgba(0,0,0,.45);border-radius:8px;padding:3px 8px}
+.tb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;display:flex;gap:8px}
+button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;cursor:pointer}
+.round{width:62px;height:62px;border-radius:50%;font-size:14px;padding:0}
+.acts{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;grid-template-columns:62px 62px;gap:10px}
+#act{background:#15803d}#jump{background:#1d4ed8}
+#joy{position:fixed;left:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25)}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
+#hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);background:rgba(0,0,0,.55);padding:5px 12px;border-radius:10px;font-size:13px;display:none}
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:5}
+.panel.on{display:flex}
+.card{background:var(--panel);border-radius:16px;padding:16px;width:min(340px,90vw);max-height:80vh;overflow:auto}
+.card h3{margin:0 0 10px}
+.row{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:10px;font-size:14px}
+.row input[type=range]{width:55%}
+.row input[type=color]{width:46px;height:30px;border:0;background:none;padding:0}
+.seg{display:flex;gap:6px}.seg button{padding:5px 10px}.seg .sel{background:var(--ac);color:#04210f}
+#over h2{margin:0 0 10px}
+
+/* Survival+ upgrade */
+#upgradeHud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:48vw;z-index:2}
+#upgradeHud button{font-size:12px;padding:7px 9px;background:rgba(10,20,35,.88)}
+#survivalExtra{position:fixed;top:83px;right:10px;width:150px;z-index:2;font-size:11px}
+#survivalExtra .bar{height:13px;margin-top:4px}
+#thirst i{background:#38bdf8} #stam i{background:#a78bfa}
+#extraActions{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);display:flex;gap:8px;z-index:2}
+#extraActions button{min-width:58px;height:44px;padding:5px 8px;font-size:12px}
+#gameToast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.8);padding:10px 16px;border-radius:12px;z-index:20;display:none;text-align:center;max-width:80vw}
+#upgradePanel{z-index:15}
+#upgradePanel .card{width:min(420px,92vw)}
+.invgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
+.invslot{min-height:58px;border:1px solid #64748b;border-radius:9px;background:rgba(255,255,255,.06);padding:6px;text-align:center;font-size:12px}
+.invslot b{display:block;font-size:16px}
+.upgradeBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.upgradeBtns button{padding:10px 6px}
+#buildPreview{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:#bbf7d0;background:rgba(0,0,0,.35);padding:5px 9px;border-radius:8px;display:none;z-index:2}
+@media(max-width:600px){
+ .hud{width:128px;font-size:11px}
+ #survivalExtra{top:91px;width:128px}
+ #upgradeHud{max-width:46vw}
+ #upgradeHud button{font-size:10px;padding:6px}
+ #extraActions{bottom:calc(env(safe-area-inset-bottom,0px) + 160px);right:10px}
+ #extraActions button{min-width:52px;height:40px;font-size:11px}
+}
+
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+ <div class="bar" id="hp"><i></i><span>❤️ الصحة</span></div>
+ <div class="bar" id="hu"><i></i><span>🍖 الجوع</span></div>
+ <div class="chip">🪵 خشب: <b id="wood">0</b> &nbsp; 🫐 <b id="bry">0</b></div>
+</div>
+<div class="tb"><button id="bS">⚙️ الإعدادات</button><button id="bC">👕 الملابس</button></div>
+<div id="hint"></div>
+
+<div id="upgradeHud">
+ <button id="invBtn">🎒 الحقيبة</button>
+ <button id="craftBtn">⚒️ الصناعة</button>
+ <button id="saveBtn">💾 حفظ</button>
+</div>
+<div id="survivalExtra">
+ <div class="bar" id="thirst"><i style="width:100%"></i><span>💧 العطش</span></div>
+ <div class="bar" id="stam"><i style="width:100%"></i><span>⚡ الطاقة</span></div>
+</div>
+<div id="extraActions">
+ <button id="runBtn">🏃 ركض</button>
+ <button id="eatBtn">🍓 أكل</button>
+ <button id="drinkBtn">💧 شرب</button>
+</div>
+<div id="buildPreview">معاينة البناء</div>
+<div id="gameToast"></div>
+<div class="panel" id="upgradePanel">
+ <div class="card">
+  <h3 id="upgradeTitle">🎒 الحقيبة</h3>
+  <div id="upgradeContent"></div>
+  <button id="upgradeClose" style="width:100%;margin-top:8px">إغلاق</button>
+ </div>
+</div>
+
+<div id="joy"><div id="knob"></div></div>
+<div class="acts"><button class="round" id="jump">قفز</button><button class="round" id="act">جمع</button><button class="round" id="build" style="grid-column:span 2;width:auto;border-radius:31px">🧱 بناء (٢ خشب)</button></div>
+
+<div class="panel" id="pS"><div class="card"><h3>⚙️ الإعدادات</h3>
+ <div class="row">الجودة<div class="seg" id="qs"><button data-q="1">منخفضة</button><button data-q="2">متوسطة</button><button data-q="3">عالية</button></div></div>
+ <div class="row">حساسية الكاميرا<input type="range" id="sens" min="0.4" max="2.5" step="0.1"></div>
+ <div class="row">زاوية الرؤية<input type="range" id="fov" min="55" max="95" step="1"></div>
+ <div class="row">العشب<input type="checkbox" id="grass"></div>
+ <button onclick="closeP()" style="width:100%">متابعة</button></div></div>
+
+<div class="panel" id="pC"><div class="card"><h3>👕 الملابس</h3>
+ <div class="row">القميص<input type="color" id="shirt"></div>
+ <div class="row">البنطلون<input type="color" id="pants"></div>
+ <div class="row">الشعر<input type="color" id="hair"></div>
+ <div class="row">قبعة<input type="checkbox" id="hat"></div>
+ <div class="row">عباءة / رداء<input type="checkbox" id="cape"></div>
+ <button onclick="closeP()" style="width:100%">تم</button></div></div>
+
+<div class="panel" id="over"><div class="card" style="text-align:center"><h2>💀 انتهت اللعبة</h2><p>جرب مرة ثانية، وكل التوت قبل ما تجوع.</p><button onclick="location.reload()">إعادة</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const S={q:2,sens:1,fov:70,grass:true,shirt:'#2f80ed',pants:'#374151',hair:'#3b2a1a',hat:false,cape:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem('surv')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('surv',JSON.stringify(S))}catch(e){}};
+const rnd=(()=>{let a=7;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+const CAVE={x:38,z:-34,r:Math.atan2(-38,34)};
+function H(x,z){let h=Math.sin(x*.045)*Math.cos(z*.04)*5+Math.sin(x*.11+z*.09)*1.3+Math.cos(x*.2-z*.17)*.5;
+ return h*Math.min(sm(6,18,Math.hypot(x,z)),sm(10,26,Math.hypot(x-CAVE.x,z-CAVE.z)))}
+
+let R;
+try { R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true}); }
+catch (err) {
+ const msg=$('gameToast'); msg.style.display='block'; msg.textContent='تعذر تشغيل الرسوم ثلاثية الأبعاد. جرّب متصفحاً يدعم WebGL.';
+ throw err;
+}
+R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(S.fov,1,.1,260);
+const hemi=new THREE.HemisphereLight(0xbfd8ff,0x4a3a28,.6),sun=new THREE.DirectionalLight(0xfff2d0,1.1);
+sun.shadow.camera.left=sun.shadow.camera.bottom=-32;sun.shadow.camera.right=sun.shadow.camera.top=32;sun.shadow.camera.far=220;sun.shadow.bias=-.0006;
+scene.add(hemi,sun,sun.target);
+scene.fog=new THREE.Fog(0x87b8ee,40,150);
+function applyQ(){
+ const dpr=window.devicePixelRatio||1;
+ R.setPixelRatio(S.q==1?1:Math.min(dpr,S.q==2?1.5:2.5));
+ const sh=S.q>1;R.shadowMap.enabled=sh;sun.castShadow=sh;
+ const s=S.q==3?2048:1024;if(sun.shadow.mapSize.x!=s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+ scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
+ R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=S.fov;cam.updateProjectionMatrix();
+ grass.visible=S.grass;
+}
+
+/* terrain */
+{const g=new THREE.PlaneGeometry(240,240,170,170);g.rotateX(-Math.PI/2);
+ const pa=g.attributes.position;for(let i=0;i<pa.count;i++)pa.setY(i,H(pa.getX(i),pa.getZ(i)));
+ g.computeVertexNormals();const na=g.attributes.normal,col=new Float32Array(pa.count*3);
+ for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=pa.getZ(i),n=na.getY(i),k=Math.sin(x*.3)*Math.cos(z*.27)*.5+Math.sin(x*.9+z*.7)*.3+Math.sin(x*2.1)*Math.cos(z*1.9)*.12;
+  let r=.22+k*.05,gg=.47+k*.1,b=.14;
+  if(n<.9||k>.6){r=.38+k*.04;gg=.26;b=.15}
+  if(n<.8){r=.44;gg=.42;b=.4}
+  col.set([r,gg,b],i*3)}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));
+ const t=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));t.receiveShadow=true;scene.add(t)}
+
+/* grass */
+const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,.75,3).translate(0,.37,0),new THREE.MeshStandardMaterial({roughness:1}),9000);
+{const m=new THREE.Matrix4(),c=new THREE.Color();let n=0;
+ while(n<9000){const x=(rnd()-.5)*200,z=(rnd()-.5)*200,y=H(x,z);if(Math.hypot(x-CAVE.x,z-CAVE.z)<9)continue;
+  m.makeRotationY(rnd()*6).setPosition(x,y,z);grass.setMatrixAt(n,m);c.setHSL(.24+rnd()*.07,.55,.3+rnd()*.15);grass.setColorAt(n,c);n++}
+ scene.add(grass)}
+
+/* trees */
+const trees=[],mTr=new THREE.MeshStandardMaterial({color:0x6b4423,roughness:1});
+const gTr=new THREE.CylinderGeometry(.25,.4,3.6,7).translate(0,1.8,0),gLf=new THREE.ConeGeometry(2.1,6,8).translate(0,6,0);
+for(let i=0;i<110;i++){const x=(rnd()-.5)*210,z=(rnd()-.5)*210;
+ if(Math.hypot(x,z)<9||Math.hypot(x-CAVE.x,z-CAVE.z)<17)continue;
+ const g=new THREE.Group(),l=new THREE.Mesh(gLf,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.3+rnd()*.06,.5,.2+rnd()*.07),roughness:.9})),t=new THREE.Mesh(gTr,mTr);
+ t.castShadow=l.castShadow=true;g.add(t,l);g.position.set(x,H(x,z),z);g.scale.setScalar(.8+rnd()*.7);scene.add(g);trees.push({g,x,z,s:g.scale.x,a:true,sc:1})}
+
+/* bushes with berries */
+const bushes=[],gB=new THREE.IcosahedronGeometry(.9,1),mB=new THREE.MeshStandardMaterial({color:0x2f7a2f,roughness:1}),gBe=new THREE.SphereGeometry(.12,8,6),mBe=new THREE.MeshStandardMaterial({color:0xc01a2e,roughness:.5});
+for(let i=0;i<22;i++){const a=rnd()*6.28,d=10+rnd()*50,x=Math.cos(a)*d,z=Math.sin(a)*d;
+ const g=new THREE.Group(),b=new THREE.Mesh(gB,mB),be=new THREE.Group();b.position.y=.6;b.scale.y=.75;b.castShadow=true;g.add(b,be);
+ for(let k=0;k<7;k++){const s=new THREE.Mesh(gBe,mBe);s.position.set((rnd()-.5)*1.3,.5+rnd()*.7,(rnd()-.5)*1.3);be.add(s)}
+ g.position.set(x,H(x,z),z);scene.add(g);bushes.push({g,be,x,z,t:0})}
+
+/* rocks */
+{const gR=new THREE.DodecahedronGeometry(1,0),mR=new THREE.MeshStandardMaterial({color:0x7d7f85,roughness:1,flatShading:true});
+ for(let i=0;i<40;i++){const a=rnd()*6.28,d=rnd()<.5?8+rnd()*9:20+rnd()*80,cx=rnd()<.5?CAVE.x:0,cz=rnd()<.5?CAVE.z:0,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+  const r=new THREE.Mesh(gR,mR);r.scale.set(.5+rnd()*1.4,.4+rnd()*.9,.5+rnd()*1.4);r.position.set(x,H(x,z)+.2,z);r.rotation.set(rnd(),rnd(),rnd());r.castShadow=r.receiveShadow=true;scene.add(r)}}
+
+/* cave */
+{const g=new THREE.Group(),L=16,Rr=4.5,rk=new THREE.MeshStandardMaterial({color:0x6b6d73,roughness:1,flatShading:true,side:THREE.DoubleSide});
+ const sh=new THREE.Mesh(new THREE.CylinderGeometry(Rr,Rr,L,16,6,true,0,Math.PI).rotateZ(Math.PI/2).rotateY(Math.PI/2),rk);sh.castShadow=true;
+ const cap=new THREE.Mesh(new THREE.CircleGeometry(Rr,16,0,Math.PI),rk);cap.position.z=-L/2;
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(2*Rr,L).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x3b2f24,roughness:1}));fl.position.y=.03;fl.receiveShadow=true;
+ g.add(sh,cap,fl);
+ const pl=new THREE.PointLight(0xffb060,1.2,16);pl.position.set(0,2.5,-2);g.add(pl);
+ const cm=new THREE.MeshStandardMaterial({color:0x44c8ff,emissive:0x1a8cff,emissiveIntensity:1.2});
+ for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.3+rnd()*.3),cm);c.scale.y=2;c.position.set((rnd()-.5)*5,.5,-6+rnd()*3-(i>3?0:i));c.rotation.z=(rnd()-.5)*.6;g.add(c)}
+ g.position.set(CAVE.x,0,CAVE.z);g.rotation.y=CAVE.r;scene.add(g)}
+
+/* player */
+const P=new THREE.Group(),M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const mSh=M(S.shirt),mPa=M(S.pants),mSk=M(0xe0b08a),mHa=M(S.hair),mHt=M(0x8b5a2b),mCp=M(0xb91c1c);mCp.side=THREE.DoubleSide;
+function box(w,h,d,m,x,y,z,par){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;(par||P).add(o);return o}
+function limb(w,h,d,m,x,y){const g=new THREE.Group();g.position.set(x,y,0);box(w,h,d,m,0,-h/2,0,g);P.add(g);return g}
+const legL=limb(.28,.85,.3,mPa,-.17,.85),legR=limb(.28,.85,.3,mPa,.17,.85),armL=limb(.22,.75,.24,mSh,-.5,1.58),armR=limb(.22,.75,.24,mSh,.5,1.58);
+box(.7,.75,.38,mSh,0,1.22,0);box(.46,.46,.46,mSk,0,1.85,0);box(.5,.14,.5,mHa,0,2.1,0);box(.5,.4,.1,mHa,0,1.95,-.22);
+box(.07,.07,.02,M(0x111111),-.11,1.88,.24);box(.07,.07,.02,M(0x111111),.11,1.88,.24);
+const hat=new THREE.Group();{const b=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.05,14),mHt),c=new THREE.Mesh(new THREE.CylinderGeometry(.27,.3,.3,14),mHt);c.position.y=.15;hat.add(b,c);hat.position.y=2.15;P.add(hat)}
+const cape=new THREE.Mesh(new THREE.PlaneGeometry(.7,1.15),mCp);cape.position.set(0,1.1,-.24);cape.rotation.x=.12;P.add(cape);
+const torch=new THREE.PointLight(0xffd9a0,0,16);torch.position.set(0,2.5,.5);P.add(torch);
+scene.add(P);
+function clothes(){mSh.color.set(S.shirt);mPa.color.set(S.pants);mHa.color.set(S.hair);hat.visible=S.hat;cape.visible=S.cape}
+
+/* state */
+const p={x:0,y:H(0,0),z:0,vy:0,g:true},st={hp:100,hu:100,wood:0,bry:0};
+let yaw=0,pitch=.35,face=0,ph=0,T=40,dead=false,paused=false;const blocks=[];
+const bGeo=new THREE.BoxGeometry(2,2,2),bMat=new THREE.MeshStandardMaterial({color:0xa0723a,roughness:.9});
+const keys={};let jx=0,jy=0;
+const closeP=()=>{paused=false;document.querySelectorAll('.panel').forEach(e=>e.classList.remove('on'))};window.closeP=closeP;
+function openP(id){paused=true;$(id).classList.add('on')}
+
+/* ui bindings */
+function syncUI(){
+ $('sens').value=S.sens;$('fov').value=S.fov;$('grass').checked=S.grass;
+ ['shirt','pants','hair'].forEach(k=>$(k).value=S[k]);$('hat').checked=S.hat;$('cape').checked=S.cape;
+ document.querySelectorAll('#qs button').forEach(b=>b.classList.toggle('sel',+b.dataset.q==S.q))}
+document.querySelectorAll('#qs button').forEach(b=>b.onclick=()=>{S.q=+b.dataset.q;save();syncUI();applyQ()});
+$('sens').oninput=e=>{S.sens=+e.target.value;save()};
+$('fov').oninput=e=>{S.fov=+e.target.value;save();cam.fov=S.fov;cam.updateProjectionMatrix()};
+$('grass').onchange=e=>{S.grass=e.target.checked;save();grass.visible=S.grass};
+['shirt','pants','hair'].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;save();clothes()});
+['hat','cape'].forEach(k=>$(k).onchange=e=>{S[k]=e.target.checked;save();clothes()});
+$('bS').onclick=()=>openP('pS');$('bC').onclick=()=>openP('pC');
+addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='Space')jump();if(e.code=='KeyE')act();if(e.code=='KeyB')build()});
+addEventListener('keyup',e=>keys[e.code]=0);
+
+/* joystick */
+{const j=$('joy'),k=$('knob');let id=null;
+ const mv=e=>{const r=j.getBoundingClientRect();let dx=e.clientX-(r.left+60),dy=e.clientY-(r.top+60);const d=Math.hypot(dx,dy),m=55;if(d>m){dx*=m/d;dy*=m/d}
+  k.style.transform=`translate(${dx}px,${dy}px)`;jx=dx/m;jy=-dy/m};
+ j.onpointerdown=e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)};j.onpointermove=e=>{if(e.pointerId==id)mv(e)};
+ j.onpointerup=j.onpointercancel=()=>{id=null;jx=jy=0;k.style.transform=''}}
+/* look */
+{let id=null,lx=0,ly=0;const c=$('c');
+ c.onpointerdown=e=>{if(id===null){id=e.pointerId;lx=e.clientX;ly=e.clientY;c.setPointerCapture(id)}};
+ c.onpointermove=e=>{if(e.pointerId!=id||paused)return;yaw-=(e.clientX-lx)*.005*S.sens;pitch=Math.max(-.1,Math.min(1.1,pitch+(e.clientY-ly)*.004*S.sens));lx=e.clientX;ly=e.clientY};
+ c.onpointerup=c.onpointercancel=()=>id=null}
+
+/* actions */
+function jump(){if(p.g&&!paused&&!dead){p.vy=8;p.g=false}}
+function near(arr,d,f){let b=null,bd=d;for(const o of arr){if(f&&!f(o))continue;const q=Math.hypot(o.x-p.x,o.z-p.z);if(q<bd){bd=q;b=o}}return b}
+function act(){if(paused||dead)return;
+ const b=near(bushes,2.8,o=>o.be.visible);if(b){b.be.visible=false;b.t=45;st.bry++;st.hu=Math.min(100,st.hu+25);return}
+ const t=near(trees,3.8,o=>o.a);if(t){t.a=false;st.wood+=3}}
+function build(){if(paused||dead||st.wood<2)return;
+ const bx=Math.round((p.x+Math.sin(face)*3)/2)*2,bz=Math.round((p.z+Math.cos(face)*3)/2)*2;
+ if(blocks.some(o=>o.x==bx&&o.z==bz))return;let y=H(bx,bz)+1;for(const old of blocks){if(old.x===bx&&old.z===bz)y=Math.max(y,old.y+2);}if(Math.abs(p.x-bx)<1.4&&Math.abs(p.z-bz)<1.4)return;
+ const m=new THREE.Mesh(bGeo,bMat);m.position.set(bx,y,bz);m.castShadow=m.receiveShadow=true;scene.add(m);blocks.push({x:bx,z:bz,y});st.wood-=2}
+$('jump').onpointerdown=jump;$('act').onpointerdown=act;$('build').onpointerdown=build;
+
+const sky=new THREE.Color(),dayC=new THREE.Color(0x87b8ee),nightC=new THREE.Color(0x070d1c);
+function ground(x,z){let g=H(x,z);for(const b of blocks)if(Math.abs(x-b.x)<1.2&&Math.abs(z-b.z)<1.2&&p.y>=b.y+.5)g=Math.max(g,b.y+1);return g}
+let hintT=0,last=performance.now();
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused&&!dead){
+  T+=dt;const a=T/240*Math.PI*2,d=Math.max(0,Math.min(1,Math.sin(a)*2+.4));
+  /* move */
+  let f=jy+(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),r=jx+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  const mag=Math.min(1,Math.hypot(f,r));let dx=0,dz=0;
+  if(mag>.05){dx=-Math.sin(yaw)*f+Math.cos(yaw)*r;dz=-Math.cos(yaw)*f-Math.sin(yaw)*r;const l=Math.hypot(dx,dz);dx/=l;dz/=l;
+   const sp=((keys.ShiftLeft||extra.running)&&extra.stamina>0?8:5)*mag;const lx0=p.x,lz0=p.z;p.x+=dx*sp*dt;p.z+=dz*sp*dt;
+   let da=Math.atan2(dx,dz)-face;da=Math.atan2(Math.sin(da),Math.cos(da));face+=da*Math.min(1,dt*12);ph+=sp*dt*2.2;
+   /* cave collision */
+   const c=Math.cos(CAVE.r),s=Math.sin(CAVE.r),L=(x,z)=>[(x-CAVE.x)*c-(z-CAVE.z)*s,(x-CAVE.x)*s+(z-CAVE.z)*c];
+   let [ox,oz]=L(lx0,lz0),[nx,nz]=L(p.x,p.z);const was=Math.abs(ox)<4&&oz>-7.6&&oz<8.1;
+   if(Math.abs(nz)<8.1&&Math.abs(nx)<5.1){let ch=false;
+    if(was){nx=Math.max(-4,Math.min(4,nx));nz=Math.max(-7.6,nz);ch=true}else if(Math.abs(nx)>=4){nx=Math.sign(nx)*5.1;ch=true}
+    if(ch){p.x=CAVE.x+nx*c+nz*s;p.z=CAVE.z-nx*s+nz*c}}
+  }
+  /* collisions: trees & blocks */
+  for(const t of trees)if(t.a){const ex=p.x-t.x,ez=p.z-t.z,q=Math.hypot(ex,ez),rr=.45+.3*t.s;if(q<rr&&q>0){p.x=t.x+ex/q*rr;p.z=t.z+ez/q*rr}}
+  for(const b of blocks){const ex=p.x-b.x,ez=p.z-b.z;if(Math.abs(ex)<1.35&&Math.abs(ez)<1.35&&p.y<b.y+.8){if(1.35-Math.abs(ex)<1.35-Math.abs(ez))p.x=b.x+Math.sign(ex||1)*1.35;else p.z=b.z+Math.sign(ez||1)*1.35}}
+  p.x=Math.max(-115,Math.min(115,p.x));p.z=Math.max(-115,Math.min(115,p.z));
+  const g=ground(p.x,p.z);p.y+=p.vy*dt;
+  if(p.y<=g){p.y=g;p.vy=0;p.g=true}else{p.vy-=22*dt;if(p.y-g>.4)p.g=false}
+  /* survival */
+  st.hu=Math.max(0,st.hu-.22*dt);
+   extra.thirst=Math.max(0,extra.thirst-.018*dt);
+   if(extra.thirst<=0)st.hp=Math.max(0,st.hp-.8*dt);
+   if(extra.running&&mag>.05)extra.stamina=Math.max(0,extra.stamina-10*dt);else extra.stamina=Math.min(100,extra.stamina+7*dt);
+  if(st.hu<=0)st.hp-=2*dt;else if(st.hu>35)st.hp=Math.min(100,st.hp+1.2*dt);
+  if(st.hp<=0){dead=true;$('over').classList.add('on')}
+  /* world */
+  bushes.forEach(b=>{if(!b.be.visible&&(b.t-=dt)<=0)b.be.visible=true});
+  trees.forEach(t=>{if(!t.a&&t.sc>0){t.sc=Math.max(0,t.sc-dt*3);t.g.scale.setScalar(Math.max(.001,t.s*t.sc));if(!t.sc)t.g.visible=false}});
+  sky.copy(nightC).lerp(dayC,d);scene.background=sky;scene.fog.color.copy(sky);
+  hemi.intensity=.18+.5*d;sun.intensity=.08+1.1*d;torch.intensity=1.1*(1-d);
+  sun.position.set(p.x+Math.cos(a)*70,p.y+Math.abs(Math.sin(a))*70+15,p.z+30);sun.target.position.set(p.x,p.y,p.z);
+  /* anim */
+  const mv=mag>.05?1:0;legL.rotation.x=Math.sin(ph)*.7*mv;legR.rotation.x=-Math.sin(ph)*.7*mv;armL.rotation.x=-Math.sin(ph)*.6*mv;armR.rotation.x=Math.sin(ph)*.6*mv;
+  cape.rotation.x=.12+(mv?Math.abs(Math.sin(ph))*.3:0);
+  P.position.set(p.x,p.y,p.z);P.rotation.y=face;
+  /* hud */
+  $('hp').firstChild.style.width=st.hp+'%';$('hu').firstChild.style.width=st.hu+'%';$('wood').textContent=st.wood;$('bry').textContent=st.bry;updateExtraHud();
+  if((hintT-=dt)<=0){hintT=.2;const h=$('hint');let m='';if(near(bushes,2.8,o=>o.be.visible))m='اضغط «جمع» لقطف التوت 🫐';else if(near(trees,3.8,o=>o.a))m='اضغط «جمع» لقطع الشجرة 🪵';
+   h.style.display=m?'block':'none';h.textContent=m}
+ }
+ /* camera */
+ const dist=6.5,cp=Math.cos(pitch);let cx=p.x+Math.sin(yaw)*cp*dist,cy=p.y+1.6+Math.sin(pitch)*dist,cz=p.z+Math.cos(yaw)*cp*dist;
+ const gh=H(cx,cz)+.6;cam.position.set(cx,Math.max(cy,Math.min(gh,p.y+3)),cz);cam.lookAt(p.x,p.y+1.5,p.z);
+ R.render(scene,cam)}
+syncUI();clothes();applyQ();requestAnimationFrame(loop);
+</script>
+<script>
+/* Survival+ systems — run after the core world and game state are initialized. */
+/* ===== Survival+ systems ===== */
+const extra = {
+ thirst:100, stamina:100, stone:0, berries:0, food:0, tools:{axe:false,pick:false},
+ running:false, saveKey:'survival_plus_world_v1'
+};
+let toastTimer=0;
+function toast(msg){
+ const el=$('gameToast'); el.textContent=msg; el.style.display='block';
+ clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display='none',1900);
+}
+function updateExtraHud(){
+ const t=$('thirst').firstChild, s=$('stam').firstChild;
+ t.style.width=Math.max(0,extra.thirst)+'%'; s.style.width=Math.max(0,extra.stamina)+'%';
+}
+function openUpgrade(title,content){
+ paused=true; $('upgradeTitle').textContent=title; $('upgradeContent').innerHTML=content;
+ $('upgradePanel').classList.add('on');
+}
+function closeUpgrade(){ $('upgradePanel').classList.remove('on'); paused=false; }
+$('upgradeClose').onclick=closeUpgrade;
+function inventoryHtml(){
+ const rows=[['🪵 خشب',st.wood],['🫐 توت',st.bry],['🪨 حجر',extra.stone],['🍖 طعام',extra.food],['🪓 فأس',extra.tools.axe?'موجود':'غير مصنوع'],['⛏️ معول',extra.tools.pick?'موجود':'غير مصنوع']];
+ return '<div class="invgrid">'+rows.map(x=>'<div class="invslot"><b>'+x[1]+'</b>'+x[0]+'</div>').join('')+'</div><p style="font-size:12px;color:#cbd5e1">اجمع الموارد ثم استخدمها في الصناعة والبناء.</p>';
+}
+function craftHtml(){
+ return '<div class="upgradeBtns">'+
+ '<button data-craft="axe">🪓 صناعة فأس<br><small>3 خشب + 2 حجر</small></button>'+
+ '<button data-craft="pick">⛏️ صناعة معول<br><small>3 خشب + 3 حجر</small></button>'+
+ '<button data-craft="fire">🔥 نار مخيم<br><small>5 خشب + 3 حجر</small></button>'+
+ '<button data-craft="chest">📦 صندوق تخزين<br><small>6 خشب</small></button></div>'+
+ '<p style="font-size:12px;color:#cbd5e1">الأدوات تفتح جمع الموارد المتقدمة. النار والصندوق عنصران قابلان للوضع في العالم.</p>';
+}
+$('invBtn').onclick=()=>openUpgrade('🎒 الحقيبة',inventoryHtml());
+$('craftBtn').onclick=()=>{
+ openUpgrade('⚒️ صناعة الأدوات',craftHtml());
+ $('upgradeContent').querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>craft(b.dataset.craft));
+};
+function craft(type){
+ const costs={axe:[3,2],pick:[3,3],fire:[5,3],chest:[6,0]}[type];
+ if(st.wood<costs[0]||extra.stone<costs[1]){toast('الموارد غير كافية');return;}
+ st.wood-=costs[0];extra.stone-=costs[1];
+ if(type==='axe')extra.tools.axe=true;
+ if(type==='pick')extra.tools.pick=true;
+ if(type==='fire'||type==='chest'){
+  const g=new THREE.Group();
+  if(type==='fire'){
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.55,.65,.18,8),new THREE.MeshStandardMaterial({color:0x625044}));
+   base.position.y=.12;g.add(base);
+   const flame=new THREE.Mesh(new THREE.ConeGeometry(.28,.9,7),new THREE.MeshStandardMaterial({color:0xff8a18,emissive:0xff4b00,emissiveIntensity:1.2}));
+   flame.position.y=.62;g.add(flame);
+   const light=new THREE.PointLight(0xff8a28,1.3,10);light.position.y=1;g.add(light);
+  }else{
+   const boxm=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,.8),new THREE.MeshStandardMaterial({color:0x8b5a2b}));
+   boxm.position.y=.4;g.add(boxm);
+  }
+  const x=p.x-Math.sin(face)*2.5,z=p.z-Math.cos(face)*2.5;
+  g.position.set(x,H(x,z),z);scene.add(g);
+ }
+ toast('تم التصنيع بنجاح'); $('upgradeContent').innerHTML=craftHtml();
+ $('upgradeContent').querySelectorAll('[data-craft]').forEach(b=>b.onclick=()=>craft(b.dataset.craft));
+ updateExtraHud();
+}
+$('runBtn').onpointerdown=()=>{extra.running=true};
+$('runBtn').onpointerup=$('runBtn').onpointercancel=()=>{extra.running=false};
+$('eatBtn').onclick=()=>{
+ if(st.bry>0){st.bry--;st.hu=Math.min(100,st.hu+28);extra.food=Math.max(0,extra.food);toast('أكلت التوت واستعدت الجوع');}
+ else if(extra.food>0){extra.food--;st.hu=Math.min(100,st.hu+40);toast('تناولت الطعام');}
+ else toast('لا يوجد طعام في الحقيبة');
+};
+$('drinkBtn').onclick=()=>{extra.thirst=Math.min(100,extra.thirst+35);toast('شربت الماء');};
+$('saveBtn').onclick=saveWorld;
+function saveWorld(){
+ try{
+  const data={p:{x:p.x,y:p.y,z:p.z},st,extra:{thirst:extra.thirst,stamina:extra.stamina,stone:extra.stone,food:extra.food,tools:extra.tools},blocks:blocks.map(b=>({x:b.x,z:b.z,y:b.y})),T};
+  localStorage.setItem(extra.saveKey,JSON.stringify(data));toast('تم حفظ العالم على هذا الجهاز');
+ }catch(e){toast('تعذر الحفظ: مساحة التخزين غير كافية');}
+}
+function loadWorld(){
+ try{
+  const raw=localStorage.getItem(extra.saveKey);if(!raw)return;
+  const d=JSON.parse(raw);
+  if(d.p){p.x=d.p.x;p.y=d.p.y;p.z=d.p.z}
+  if(d.st)Object.assign(st,d.st);
+  if(d.extra){extra.thirst=d.extra.thirst??100;extra.stamina=d.extra.stamina??100;extra.stone=d.extra.stone??0;extra.food=d.extra.food??0;extra.tools=Object.assign(extra.tools,d.extra.tools||{})}
+  if(Array.isArray(d.blocks))d.blocks.forEach(b=>{
+   const m=new THREE.Mesh(bGeo,bMat);m.position.set(b.x,b.y,b.z);m.castShadow=m.receiveShadow=true;scene.add(m);blocks.push({x:b.x,z:b.z,y:b.y});
+  });
+  if(Number.isFinite(d.T))T=d.T;
+ }catch(e){console.warn('Save load failed',e)}
+}
+loadWorld();
+
+/* Collect stones and require tools for mining */
+const mineable=[];
+for(let i=0;i<28;i++){
+ const a=rnd()*Math.PI*2,d=12+rnd()*85,x=Math.cos(a)*d,z=Math.sin(a)*d;
+ const mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+rnd()*.55,0),new THREE.MeshStandardMaterial({color:0x858b94,roughness:1,flatShading:true}));
+ mesh.position.set(x,H(x,z)+.25,z);mesh.rotation.set(rnd(),rnd(),rnd());mesh.castShadow=true;scene.add(mesh);
+ mineable.push({x,z,mesh,hp:2});
+}
+const originalAct=act;
+act=function(){
+ if(paused||dead)return;
+ const rock=near(mineable,3.2,o=>o.mesh.visible);
+ if(rock){
+  if(!extra.tools.pick){toast('تحتاج إلى معول لتعدين الصخور');return;}
+  rock.hp--;toast('تضرب الصخرة...');
+  if(rock.hp<=0){rock.mesh.visible=false;extra.stone+=2;toast('حصلت على حجرين');}
+  return;
+ }
+ originalAct();
+};
+
+/* Replace action hint with contextual mining prompt */
+const originalSync=syncUI;
+function buildSaveOnExit(){saveWorld()}
+addEventListener('beforeunload',buildSaveOnExit);
+
+/* HUD initialization */
+updateExtraHud();
+toast('مرحبًا! اجمع الخشب والتوت، وصنّع أدواتك من الحقيبة.');
+</script>
+</body>
+</html>
